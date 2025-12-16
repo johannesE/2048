@@ -7,6 +7,7 @@ export type Cell = number | null;
 export type Board = Cell[][];
 export type Direction = 'left' | 'right' | 'up' | 'down';
 export type GameStatus = 'playing' | 'won' | 'lost';
+export type Score = number | 0;
 
 export const BOARD_ROWS = 4;
 export const BOARD_COLS = 4;
@@ -81,6 +82,7 @@ interface AISuggestion {
 
 export default function Game() {
   const [board, setBoard] = useState<Board>([]);
+  const [score, setScore] = useState<Score>(0);
   const [gameStatus, setGameStatus] = useState<GameStatus>('playing');
   const [apiKey, setApiKey] = useState<string>('');
   const [showApiKeyInput, setShowApiKeyInput] = useState(false);
@@ -98,6 +100,7 @@ export default function Game() {
   // Initialize or restart the game
   const initGame = useCallback(() => {
     setBoard(initializeBoard());
+    setScore(0);
     setGameStatus('playing');
     setAiSuggestion(null);
     setAiError('');
@@ -112,16 +115,18 @@ export default function Game() {
 
   // Handle movement in a specific direction
   const handleMove = useCallback((direction: Direction) => {
-    // Prevent moves if game is over
+      // Prevent moves if game is over
     if (gameStatus !== 'playing') return;
+    let scoreToAdd = 0;
 
     setBoard((currentBoard) => {
       if (currentBoard.length === 0) return currentBoard;
 
-      const { newBoard, changed } = move(currentBoard, direction);
-
+      const { newBoard, changed, scoreIncrease } = move(currentBoard, direction);
       if (changed) {
-        if (hasWon(newBoard)) {
+          scoreToAdd = scoreIncrease || 0;
+
+          if (hasWon(newBoard)) {
           setGameStatus('won');
           return newBoard;
         }
@@ -139,6 +144,9 @@ export default function Game() {
       }
 
       return currentBoard;
+    });
+    setScore((prevScore) => {
+      return prevScore + (scoreToAdd || 0);
     });
   }, [gameStatus]);
 
@@ -277,6 +285,7 @@ export default function Game() {
             Swipe or use arrows • Reach 2048
           </p>
         </div>
+          <div className="text-center">Your Score: {score}</div>
 
         {/* Game Board */}
         <div className="relative touch-none">

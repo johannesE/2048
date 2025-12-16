@@ -3,6 +3,7 @@ import { Board, Cell, BOARD_ROWS, BOARD_COLS } from './Game';
 export interface MoveResult {
   newBoard: Board;
   changed: boolean;
+  scoreIncrease: number;
 }
 
 /**
@@ -38,12 +39,13 @@ export const addRandomTile = (board: Board): Board | null => {
  * Slides and merges a single row to the left
  * Each tile can only merge ONCE per move
  */
-export const slideRowLeft = (row: Cell[]): { row: Cell[]; changed: boolean } => {
+export const slideRowLeft = (row: Cell[]): { row: Cell[]; changed: boolean, scoreIncrease: number } => {
   // Filter out null values to get non-empty tiles
   const nonEmpty = row.filter(cell => cell !== null);
   const result: Cell[] = [];
   let changed = false;
   let i = 0;
+  let scoreIncrease = 0;
 
   while (i < nonEmpty.length) {
     const current = nonEmpty[i];
@@ -55,6 +57,7 @@ export const slideRowLeft = (row: Cell[]): { row: Cell[]; changed: boolean } => 
       result.push(current * 2);
       i += 2; // Skip the next tile as it's been merged
       changed = true;
+      scoreIncrease += current * 2;
     } else {
       // No merge, just add the tile
       result.push(current);
@@ -72,7 +75,7 @@ export const slideRowLeft = (row: Cell[]): { row: Cell[]; changed: boolean } => 
     changed = row.some((cell, idx) => cell !== result[idx]);
   }
 
-  return { row: result, changed };
+  return { row: result, changed, scoreIncrease};
 };
 
 /**
@@ -117,14 +120,16 @@ export const boardsEqual = (board1: Board, board2: Board): boolean => {
 export const moveLeft = (board: Board): MoveResult => {
   const newBoard: Board = [];
   let anyChanged = false;
+  let overallScoreIncrease = 0;
 
   for (const row of board) {
-    const { row: newRow, changed } = slideRowLeft(row);
+    const { row: newRow, changed, scoreIncrease } = slideRowLeft(row);
+    overallScoreIncrease += scoreIncrease;
     newBoard.push(newRow);
     if (changed) anyChanged = true;
   }
 
-  return { newBoard, changed: anyChanged };
+  return { newBoard, changed: anyChanged, scoreIncrease: overallScoreIncrease };
 };
 
 /**
@@ -133,16 +138,18 @@ export const moveLeft = (board: Board): MoveResult => {
 export const moveRight = (board: Board): MoveResult => {
   const newBoard: Board = [];
   let anyChanged = false;
+    let overallScoreIncrease = 0;
 
-  for (const row of board) {
+    for (const row of board) {
     const reversed = reverseRow(row);
-    const { row: slidRow, changed } = slideRowLeft(reversed);
+    const { row: slidRow, changed, scoreIncrease } = slideRowLeft(reversed);
+    overallScoreIncrease += scoreIncrease;
     const finalRow = reverseRow(slidRow);
     newBoard.push(finalRow);
     if (changed) anyChanged = true;
   }
 
-  return { newBoard, changed: anyChanged };
+  return { newBoard, changed: anyChanged, scoreIncrease: overallScoreIncrease };
 };
 
 /**
@@ -150,10 +157,12 @@ export const moveRight = (board: Board): MoveResult => {
  */
 export const moveUp = (board: Board): MoveResult => {
   const transposed = transposeBoard(board);
-  const { newBoard: movedBoard, changed } = moveLeft(transposed);
+  let overallScoreIncrease = 0;
+  const { newBoard: movedBoard, changed, scoreIncrease } = moveLeft(transposed);
+  overallScoreIncrease += scoreIncrease || 0;
   const finalBoard = transposeBoard(movedBoard);
 
-  return { newBoard: finalBoard, changed };
+  return { newBoard: finalBoard, changed, scoreIncrease: overallScoreIncrease };
 };
 
 /**
@@ -161,10 +170,12 @@ export const moveUp = (board: Board): MoveResult => {
  */
 export const moveDown = (board: Board): MoveResult => {
   const transposed = transposeBoard(board);
-  const { newBoard: movedBoard, changed } = moveRight(transposed);
+  let overallScoreIncrease = 0;
+  const { newBoard: movedBoard, changed, scoreIncrease } = moveRight(transposed);
+  overallScoreIncrease += scoreIncrease || 0;
   const finalBoard = transposeBoard(movedBoard);
 
-  return { newBoard: finalBoard, changed };
+  return { newBoard: finalBoard, changed, scoreIncrease: overallScoreIncrease };
 };
 
 /**
@@ -181,7 +192,7 @@ export const move = (board: Board, direction: 'left' | 'right' | 'up' | 'down'):
     case 'down':
       return moveDown(board);
     default:
-      return { newBoard: board, changed: false };
+      return { newBoard: board, changed: false, scoreIncrease: 0};
   }
 };
 
